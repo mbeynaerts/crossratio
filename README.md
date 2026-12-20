@@ -3,24 +3,28 @@
 
 # crossratio
 
-crossratio estimates the **cross-ratio function** (CRF) of bivariate,
-possibly right-censored, survival times. The CRF describes how the
-dependence between two event times changes over time:
+*crossratio* includes different functions to estimate the **cross-ratio
+function** (CRF) of bivariate, possibly right-censored, time-to-event
+data. More specifically, the CRF describes how the dependence between
+two event times changes over time:
 
-$$\theta(t_1, t_2) = \frac{\lambda_1(t_1 \mid T_2 = t_2)}{\lambda_1(t_1 \mid T_2 > t_2)},$$
+$$
+\theta(t_1, t_2) = \frac{\lambda_1(t_1 \mid T_2 = t_2)}{\lambda_1(t_1 \mid T_2 > t_2)},
+$$
 
-the ratio of the hazard of the first event given that the second event
-happened at $t_2$ to the hazard given that it happened later. A CRF of 1
-means no local dependence, values above 1 mean positive dependence and
-values below 1 mean negative dependence.
+i.e., the ratio of the conditional hazard of the first event given that
+the second event happened at time $t_2$ to the hazard given that it
+happened later (beyond time $t_2$). A CRF value of 1 means no local
+dependence between the event times $T_1$ and $T_2$, while values above
+(below) 1 imply positive (negative) dependence between the event times.
 
-Three estimators are available:
+Three estimators are available in *crossratio*:
 
-| Method | `method =` | Model for $\log\theta(t_1, t_2)$ | Censoring |
-|----|----|----|----|
-| Polynomial | `"polynomial"` | Bivariate polynomial, pseudo-likelihood | Any right censoring |
-| Penalized spline | `"spline"` | Tensor-product B-splines with smoothing parameters selected by the generalized Fellner-Schall method | Any right censoring |
-| Bernstein | `"bernstein"` | Nonparametric, Bernstein smoothed copula | Univariate censoring only |
+| Method           | `method =`     | Model for $\log\theta(t_1, t_2)$                                                                     | Censoring                 |
+|------------------|----------------|------------------------------------------------------------------------------------------------------|---------------------------|
+| Polynomial       | `"polynomial"` | Bivariate polynomial, pseudo-likelihood                                                              | Any right censoring       |
+| Penalized spline | `"spline"`     | Tensor-product B-splines with smoothing parameters selected by the generalized Fellner-Schall method | Any right censoring       |
+| Bernstein        | `"bernstein"`  | Nonparametric, Bernstein smoothed copula                                                             | Univariate censoring only |
 
 The likelihood computations are written in C++ and can use multiple
 threads.
@@ -72,7 +76,7 @@ y@univariate
 #> [1] TRUE
 ```
 
-The models assume that there are no tied times within a margin, so
+The models assume that there are no tied event times within a margin, so
 `biSurv()` gives an error when it finds ties.
 
 ### Fit the models
@@ -111,7 +115,8 @@ bern <- fit(y, method = "bernstein", progress = FALSE)
 
 All fits record whether estimation converged (`@converged`), and a
 warning is given when it did not. `summary()` adds standard errors and
-Wald confidence intervals at the level of your choice:
+Wald-based (asymptotic) confidence intervals at the confidence level of
+your choice:
 
 ``` r
 summary(poly, level = 0.9)
@@ -137,9 +142,10 @@ summary(poly, level = 0.9)
 
 ### Predict the cross-ratio function
 
-`predict()` returns the log CRF, or the CRF with `log = FALSE`, at new
-time pairs, with optional standard errors and pointwise confidence
-intervals. Here the true value is 3 everywhere.
+`predict()` returns the log-transformed CRF values, or the CRF values
+with `log = FALSE`, at new event time pairs, with optional standard
+errors and pointwise confidence intervals. In this example, the true CRF
+value is 3 everywhere (under `log = FALSE`).
 
 ``` r
 grid <- data.frame(t1 = c(0.25, 0.5, 1), t2 = c(0.25, 0.5, 1))
@@ -162,14 +168,14 @@ predict(bern, new_data = grid, log = FALSE)
 ```
 
 Other methods for fitted models are `fitted()`, `coef()` and `logLik()`.
-See `?"CRF-methods"` for details.
+See `?"CRF-methods"` for more details.
 
 ## Computational notes
 
 - Set `ncores` in `fit()` to run the likelihood computations on multiple
   threads.
 - Estimation works with all pairs of observations, so memory use and
-  computing time grow quadratically with the number of subjects.
+  computing time grow quadratically with the number of observations.
 - For spline fits, `fit(..., jackknife = TRUE)` also computes a
   delete-one score-based sandwich covariance, which `predict()` and
   `summary()` use with `vcov = "jackknife"`.
